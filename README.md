@@ -1,4 +1,4 @@
-# Lab10Web - Praktikum 10: PHP OOP dan Framework Modular
+# Lab10Web - Praktikum 10 dan 11: PHP OOP, Framework Modular, serta Autentikasi dan Manajemen Sesi
 
 | | |
 |---|---|
@@ -58,19 +58,28 @@ Lab10Web/
     ├── test_koneksi.php     (Latihan 3, uji koneksi)
     ├── class/
     │   ├── Form.php
-    │   └── Database.php
+    │   ├── Database.php     (Praktikum 11: + findUserByEmail, registerUser)
+    │   └── Auth.php         [BARU Praktikum 11]
     ├── module/
-    │   └── barang/
-    │       ├── index.php
-    │       ├── tambah.php
-    │       ├── ubah.php
-    │       └── hapus.php
+    │   ├── barang/
+    │   │   ├── index.php
+    │   │   ├── tambah.php
+    │   │   ├── ubah.php
+    │   │   └── hapus.php
+    │   ├── auth/            [BARU Praktikum 11]
+    │   │   ├── register.php
+    │   │   ├── login.php
+    │   │   └── logout.php
+    │   ├── dashboard/       [BARU] index.php
+    │   ├── profil/          [BARU] index.php
+    │   └── admin/           [BARU] kelola.php
     ├── template/
     │   ├── header.php
-    │   ├── sidebar.php
+    │   ├── sidebar.php      (Praktikum 11: menu menurut status login)
     │   └── footer.php
     └── sql/
-        └── latihan1.sql
+        ├── latihan1.sql
+        └── praktikum11.sql  [BARU]
 ```
 
 ## 6. Daftar Route
@@ -185,3 +194,98 @@ Kalau input digabung langsung ke string SQL, penyerang bisa menyisipkan perintah
 
 **14. Alur request browser hingga konten modul ditampilkan.**
 Browser meminta `/lab10_php_oop/barang/tambah`. Apache menjalankan aturan `.htaccess` dan meneruskannya ke `index.php/barang/tambah`. `index.php` memuat class library, membaca `PATH_INFO`, mencocokkan `barang/tambah` dengan whitelist, lalu memuat `template/header.php`. Setelah itu `module/barang/tambah.php` dijalankan (memakai `Form` dan `Database`), lalu `template/footer.php` dimuat. Hasil HTML-nya dikirim kembali ke browser.
+
+---
+
+# Praktikum 11: Autentikasi dan Manajemen Sesi PHP
+
+Praktikum 11 melanjutkan project di atas (folder `lab10_php_oop`) tanpa membuat aplikasi baru. CRUD barang, class `Form`, class `Database`, template, dan routing whitelist tetap dipakai; yang ditambahkan adalah registrasi, login, logout, session, dashboard, profil, dan pembatasan akses berdasarkan status login serta role.
+
+## 11. Perubahan Skema Tabel `users`
+
+Jalankan `lab10_php_oop/sql/praktikum11.sql` di phpMyAdmin (database `latihan1`). Kolom `email` sudah `UNIQUE` sejak `latihan1.sql`.
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | INT, AUTO_INCREMENT, PK | Primary key |
+| `nama` | VARCHAR(100) | Nama pengguna |
+| `email` | VARCHAR(120), UNIQUE | Dipakai untuk login |
+| `password_hash` | VARCHAR(255), NOT NULL | Hasil `password_hash()`, **baru** |
+| `role` | VARCHAR(20), default `user` | `user` atau `admin`, **baru** |
+
+Jika tabel `users` sudah berisi baris, ikuti migrasi bertahap yang ada (dikomentari) di `praktikum11.sql`. Password teks biasa tidak boleh dimasukkan ke `password_hash`.
+
+## 12. Daftar Route Praktikum 11
+
+| URL (awalan `/lab10_php_oop`) | Akses | Keterangan |
+|---|---|---|
+| `/barang/index` | Publik | Daftar barang |
+| `/barang/tambah`, `/barang/ubah`, `/barang/hapus` | **Wajib login** | CRUD dilindungi (dicek di router) |
+| `/auth/register` | Publik | Registrasi (role selalu `user`) |
+| `/auth/login` | Publik | Login |
+| `/auth/logout` | Publik | Hapus session dan cookie session |
+| `/dashboard/index` | **Wajib login** | Nama, email, role dari session |
+| `/profil/index` | **Wajib login** | Profil dari session |
+| `/admin/kelola` | **Login + role admin** | Role lain mendapat 403 |
+| route lain | - | 404 |
+
+## 13. Akun Uji
+
+Tidak ada password yang disimpan di repository. Buat akun lewat `/auth/register`.
+
+| Email | Role | Cara membuat |
+|---|---|---|
+| `user@example.com` | user | Daftar lewat form registrasi |
+| `admin@example.com` | admin | Daftar lewat form, lalu jalankan `UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';` di phpMyAdmin |
+
+## 14. Langkah Menjalankan
+
+1. Pastikan Praktikum 10 berjalan (Apache, MySQL, `mod_rewrite`, `AllowOverride All`).
+2. Jalankan `lab10_php_oop/sql/praktikum11.sql` di phpMyAdmin.
+3. Jika nama folder berbeda, ubah `base_url` di `config.php` dan `RewriteBase` di `.htaccess` (URL redirect Auth ikut berubah otomatis karena memakai `BASE_URL`).
+4. Buka `http://localhost/lab10_php_oop/auth/register`, daftar, lalu login di `/auth/login`.
+
+## 15. Skenario Pengujian
+
+| No | Skenario | Hasil yang diharapkan | Hasil |
+|---|---|---|---|
+| 1 | Akses `/auth/register` | Form registrasi tampil | |
+| 2 | Registrasi data kosong/email tidak valid | Validasi server menolak | |
+| 3 | Password kurang dari 8 karakter | Registrasi ditolak | |
+| 4 | Email sudah digunakan | Pesan email sudah terdaftar | |
+| 5 | Registrasi valid | Data tersimpan; password berupa hash (`$2y$...`) | |
+| 6 | Login password salah | Ditolak dengan pesan umum | |
+| 7 | Login benar | Session dibuat, dashboard terbuka | |
+| 8 | Akses dashboard (dan tambah/ubah/hapus barang) tanpa login | Dialihkan ke login | |
+| 9 | Refresh dashboard | Status login tetap aktif | |
+| 10 | Logout lalu akses dashboard | Session berakhir; akses ditolak | |
+| 11 | Akses route tak terdaftar | 404 | |
+| 12 | Role user membuka `/admin/kelola` | 403 | |
+
+Kolom **Hasil** diisi setelah pengujian di komputer sendiri.
+
+## 16. Fitur Keamanan
+
+- Password disimpan dengan `password_hash()` dan diperiksa dengan `password_verify()`.
+- Semua query yang menerima input memakai prepared statement.
+- `session_start()` di baris pertama `index.php`; `session_regenerate_id(true)` setelah login.
+- Proteksi route di sisi server (`$protectedRoutes` dan `Auth::requireLogin()`), bukan hanya menyembunyikan menu.
+- Role tidak bisa dipilih saat registrasi; admin hanya diatur lewat database.
+- Output memakai `htmlspecialchars()`; pesan login gagal bersifat umum.
+- Catatan: `insertUser($nama, $email)` bawaan Praktikum 10 hanya contoh dan tidak dipakai lagi; pendaftaran memakai `registerUser()`.
+
+## 17. Kendala dan Solusi Praktikum 11
+
+| Kendala | Solusi |
+|---|---|
+| Modul memakai contoh `artikel` dan URL `/Lab10Web/...`, sedangkan project saya memakai modul `barang` dan folder `lab10_php_oop` | Route dan menu disesuaikan ke `barang`; semua redirect memakai konstanta `BASE_URL` dari `config.php` sehingga satu pengaturan cukup. |
+| `header("Location: ...")` dan `http_response_code()` pada login/logout/403 berisiko "headers already sent" karena `header.php` sudah mencetak HTML | `session_start()` ditaruh di baris pertama `index.php` dan `ob_start()` dari Praktikum 10 dipertahankan; pemeriksaan login/role juga dilakukan di router sebelum template dicetak. |
+| Tabel `users` sudah punya `UNIQUE` pada email | Tidak menambah indeks baru agar tidak terjadi indeks ganda; cukup `ADD COLUMN` untuk `password_hash` dan `role`. |
+
+## 18. Jawaban Pertanyaan Pemahaman Praktikum 11
+
+Jawaban lengkap ada di file laporan `Laporan_Praktikum11_312510181.docx`.
+
+## 19. Screenshot Praktikum 11
+
+Letakkan di folder `screenshot/`: `11a-struktur-direktori.png`, `11b-registrasi.png`, `11c-hash-password-database.png`, `11d-login.png`, `11e-dashboard.png`, `11f-logout.png`, `11g-akses-tanpa-login.png`, `11h-role-403.png`, `11i-role-admin.png`.
