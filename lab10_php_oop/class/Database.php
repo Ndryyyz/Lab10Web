@@ -146,6 +146,37 @@ class Database
         return $this->delete("users", "id", $id);
     }
 
+    // ---------- Praktikum 11: autentikasi ----------
+
+    /** Ambil satu pengguna berdasarkan email (null jika tidak ada). */
+    public function findUserByEmail($email)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT id, nama, email, password_hash, role
+             FROM users WHERE email = ? LIMIT 1"
+        );
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $row = $result->fetch_assoc() ?: null;
+        $stmt->close();
+        return $row;
+    }
+
+    /** Simpan pengguna baru. Role selalu 'user' (admin hanya lewat database). */
+    public function registerUser($nama, $email, $passwordHash)
+    {
+        $role = "user";
+        $stmt = $this->conn->prepare(
+            "INSERT INTO users (nama, email, password_hash, role)
+             VALUES (?, ?, ?, ?)"
+        );
+        $stmt->bind_param("ssss", $nama, $email, $passwordHash, $role);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return $ok;
+    }
+
     public function close()
     {
         $this->conn->close();

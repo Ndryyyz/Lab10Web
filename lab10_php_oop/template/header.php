@@ -18,7 +18,7 @@
         table.data th, table.data td { border: 1px solid #ccc; padding: 8px; text-align: left; }
         table.data th { background: #eef3f8; }
         td { padding: 4px 8px; }
-        input[type=text], input[type=number], input[type=date], select, textarea { padding: 6px; width: 260px; }
+        input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], select, textarea { padding: 6px; width: 260px; }
         button { padding: 7px 16px; cursor: pointer; }
         .pesan { padding: 8px 12px; background: #e7f5e9; border: 1px solid #9ccfa3; margin-bottom: 12px; }
         .error { background: #fdeaea; border-color: #e0a0a0; }
