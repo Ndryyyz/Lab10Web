@@ -370,3 +370,50 @@ Daftar screenshot yang digunakan:
 Melalui Praktikum 10, saya mempelajari penerapan konsep PHP OOP, penggunaan class library, pengelolaan database, serta pembuatan aplikasi modular dengan sistem routing.
 
 Pada Praktikum 11, project dikembangkan dengan menambahkan sistem autentikasi dan manajemen session. Dengan adanya fitur tersebut, aplikasi dapat membedakan hak akses pengguna berdasarkan status login dan role masing-masing.
+
+---
+
+## Praktikum 12 - Integrasi API dan Web Dinamis
+
+Pengembangan lanjutan Lab10Web (Praktikum 10 dan 11): REST API data barang + Fetch/AJAX.
+
+### Struktur tambahan
+```
+lab10_php_oop/
+├── api/barang.php               [BARU] endpoint REST (JSON)
+├── assets/js/barang-api.js      [BARU] Fetch GET dan POST
+└── module/barang/api-demo.php   [BARU] halaman demo (route barang/api-demo)
+```
+
+### Endpoint
+Base URL: `http://localhost/lab10_php_oop/api/barang.php`
+
+| Method | URL | Auth | Keterangan | Status |
+|---|---|---|---|---|
+| GET | /api/barang.php | Tidak | Daftar barang | 200 |
+| POST | /api/barang.php | Login + CSRF | Tambah barang | 201, 400, 401, 403 |
+| PUT/PATCH | /api/barang.php?id=5 | Login + CSRF | Ubah barang | 200, 400, 401, 403, 404 |
+| DELETE | /api/barang.php?id=5 | Login + CSRF | Hapus barang | 200, 400, 401, 403, 404 |
+| lainnya | - | - | Ditolak | 405 |
+
+### Format request/response
+POST/PUT (header `Content-Type: application/json` dan `X-CSRF-Token`):
+```json
+{"nama": "Mouse", "kategori": "Elektronik", "harga_beli": 70000, "harga_jual": 95000, "stok": 15}
+```
+Respons GET:
+```json
+{"success": true, "data": [{"id_barang": 1, "kategori": "Komputer", "nama": "Flash Disk 32GB", "harga_beli": 45000, "harga_jual": 60000, "stok": 25}], "login": false}
+```
+Respons error: `{"success": false, "message": "Nama wajib diisi dan kategori harus valid"}`
+
+### Autentikasi dan keamanan
+- Endpoint tulis memakai session login Praktikum 11; tanpa login dijawab 401 dalam JSON (bukan redirect).
+- Token CSRF dikirim oleh GET untuk pengguna yang login dan wajib ada di header `X-CSRF-Token` (salah -> 403).
+- Validasi di server, prepared statement lewat class Database, pesan error umum (detail hanya di error_log), dan tampilan frontend memakai `textContent`.
+- CRUD, routing, dan autentikasi Praktikum 10-11 tidak diubah (hanya menambah satu route dan satu menu).
+
+### Cara menjalankan
+1. Jalankan Apache dan MySQL, import `sql/latihan1.sql` dan `sql/praktikum11.sql`.
+2. Buka `http://localhost/lab10_php_oop/`, login, lalu buka menu "Demo API (Fetch)".
+3. Uji JSON di `http://localhost/lab10_php_oop/api/barang.php` dan DevTools -> Network.
